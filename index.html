@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dual Compartment Tumbler – Prototype 3D</title>
-<meta name="claude:search" content="Prototype produk 3D interaktif untuk tumbler dua kompartemen dengan sisi HOT dan COLD terpisah. Pengguna memutar model 360 derajat, zoom, membuka tiap tutup, memunculkan sedotan, melipat handle, melihat bagian dalam dan exploded view, serta mengganti warna badan. Tampilan seperti halaman produk dengan penampil 3D dan panel kontrol.">
+<meta name="claude:search" content="Prototype produk 3D interaktif untuk tumbler dua kompartemen dengan sisi HOT dan COLD terpisah. Pengguna memutar model 360 derajat, zoom, membuka tiap tutup, memunculkan sedotan, melihat mulut seruput di tutup HOT, melihat bagian dalam dan exploded view, serta mengganti warna badan. Tampilan seperti halaman produk dengan penampil 3D dan panel kontrol.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -140,8 +140,8 @@ section.info h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;margin-bottom:2
   <h2>How to use</h2>
   <div class="steps">
     <div><h3>Pilih minuman</h3><p>Tentukan ingin minuman HOT atau COLD.</p></div>
-    <div><h3>Buka tutup</h3><p>Buka sisi HOT untuk panas atau sisi COLD untuk dingin.</p></div>
-    <div><h3>Nikmati minuman</h3><p>Panas lewat bukaan HOT. Dingin lewat sedotan silikon pop-up.</p></div>
+    <div><h3>Buka tutup</h3><p>Buka tutup HOT atau COLD untuk mengisi minuman, lalu tutup lagi.</p></div>
+    <div><h3>Nikmati minuman</h3><p>Panas diseruput lewat mulut seruput di tutup HOT. Dingin lewat sedotan silikon pop-up.</p></div>
   </div>
 </section>
 
@@ -184,7 +184,8 @@ section.info h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;margin-bottom:2
   <h2 style="font-size:clamp(24px,3vw,32px);font-weight:900;margin-bottom:14px">Asumsi desain</h2>
   <p>Poster tidak menjelaskan detail berikut, jadi model 3D memakai pendekatan yang paling masuk akal:</p>
   <ol>
-    <li>Tutup COLD dan HOT masing-masing berupa <b>flip-up</b> dengan engsel di tengah tutup, sejajar sekat. Saat dibuka, tepi luar terangkat dan tutup berdiri tegak di atas sekat.</li>
+    <li>Tutup COLD dan HOT masing-masing berupa <b>flip-up</b> dengan engsel di tengah tutup, sejajar sekat. Saat dibuka, tepi luar terangkat dan tutup berdiri di atas sekat.</li>
+    <li>Tutup HOT punya <b>mulut seruput</b> yang menonjol di tepi luar, dengan celah kecil supaya minuman panas keluar sedikit demi sedikit, dan lubang udara kecil di dekat engsel.</li>
     <li>Sedotan melewati lubang di tutup COLD yang dikelilingi <b>seal silikon</b>; saat sedotan ditekan turun, seal menutup saluran. Sedotan turun otomatis sebelum tutup COLD dibuka.</li>
     <li>Dinding ganda, liner bagian dalam, dan sekat tengah ditampilkan sebagai konsep; bahan dan ketebalan isolasi belum ditentukan.</li>
     <li>Bentuk badan diubah dari poster: lebih tinggi dan lurus, dengan bagian bawah mengecil. Handle U lipat di poster diganti gagang samping tetap di belakang, sejajar sekat, supaya tidak berpihak ke sisi HOT atau COLD.</li>
@@ -259,6 +260,7 @@ const M={
   lid:std({color:0x1f1d1e,roughness:.5,metalness:.1,side:THREE.DoubleSide}),
   cold:std({color:0x2f7cc4,roughness:.42}),
   hot:std({color:0xc8325a,roughness:.42}),
+  sip:std({color:0xc8325a,roughness:.42,side:THREE.DoubleSide}),
   silicone:std({color:0xb8c0c8,roughness:.85}),
   straw:std({color:0xf2eee7,roughness:.38}),
   liner:std({color:0xd8dce1,metalness:.85,roughness:.28,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false}),
@@ -329,11 +331,21 @@ const lprof=[[.80,.05],[.81,.10],[.86,.14],[1.07,.14],[1.095,.11],[1.095,.03],[1
 lid.add(new THREE.Mesh(new THREE.LatheGeometry(lprof,128),M.lid));
 const bar=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,1.66*S),M.lid);bar.position.y=.11;lid.add(bar);
 const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,1.2*S,20).rotateX(Math.PI/2),M.lid);hinge.position.y=.145;lid.add(hinge);
+// curved, round-ended band centred on radius rc: used for the HOT sip spout and its slot
+function band(P,rc,w,a){
+  const c=Math.cos(a)*rc,d=Math.sin(a)*rc;
+  P.absarc(0,0,rc+w,-a,a,false);P.absarc(c,d,w,a,a+Math.PI,false);
+  P.absarc(0,0,rc-w,a,-a,true);P.absarc(c,-d,w,Math.PI-a,Math.PI*2-a,false);
+  return P;
+}
+const SIP={rc:.435,w:.1,a:.5,h:.15},SLOT={rc:.462,w:.027,a:.27},VENT_X=.17;
 function flapGeo(side){
   const s=new THREE.Shape();
   if(side<0){s.moveTo(0,FR);s.absarc(0,0,FR,Math.PI/2,Math.PI*1.5,false);s.lineTo(0,FR);
     const hole=new THREE.Path();hole.absarc(HOLE_X,0,.1,0,Math.PI*2,true);s.holes.push(hole);}
-  else{s.moveTo(0,-FR);s.absarc(0,0,FR,-Math.PI/2,Math.PI/2,false);s.lineTo(0,-FR);}
+  else{s.moveTo(0,-FR);s.absarc(0,0,FR,-Math.PI/2,Math.PI/2,false);s.lineTo(0,-FR);
+    s.holes.push(band(new THREE.Path(),SLOT.rc,SLOT.w,SLOT.a));
+    const vent=new THREE.Path();vent.absarc(VENT_X,0,.018,0,Math.PI*2,true);s.holes.push(vent);}
   const geo=new THREE.ExtrudeGeometry(s,{depth:.045,bevelEnabled:true,bevelThickness:.007,bevelSize:.007,bevelSegments:2,curveSegments:48});
   geo.rotateX(-Math.PI/2);geo.translate(0,-.045,0);return geo;
 }
@@ -342,7 +354,34 @@ const coldFlap=new THREE.Mesh(flapGeo(-1),M.cold);coldFlap.position.x=0;coldPivo
 const hotPivot=new THREE.Group();hotPivot.position.set(GAP,.14,0);lid.add(hotPivot);
 const hotFlap=new THREE.Mesh(flapGeo(1),M.hot);hotFlap.position.x=0;hotPivot.add(hotFlap);
 const tabC=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.24),M.cold);tabC.rotation.y=0;tabC.position.set(-FR+.06,.015,0);coldFlap.add(tabC);
-const tabH=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.24),M.hot);tabH.position.set(FR-.06,.015,0);hotFlap.add(tabH);
+// raised sip spout on the HOT lid: slopes up toward the outer lip, slot goes through the lid
+const outline=({rc,w,a},n=26)=>{ // same point count for every size, so rings can be lofted
+  const arc=(cx,cy,r,f,t)=>Array.from({length:n},(_,i)=>{const q=f+(t-f)*i/n;return new THREE.Vector2(cx+Math.cos(q)*r,cy+Math.sin(q)*r)});
+  const c=Math.cos(a)*rc,d=Math.sin(a)*rc,P=Math.PI;
+  return [...arc(0,0,rc+w,-a,a),...arc(c,d,w,a,a+P),...arc(0,0,rc-w,a,-a),...arc(c,-d,w,P-a,2*P-a)];
+};
+const sipGeo=new THREE.BufferGeometry();
+{
+  const A=w=>outline({rc:SIP.rc,w,a:SIP.a}),B=outline({rc:SLOT.rc,w:SLOT.w,a:SLOT.a}),rings=[];
+  const top=p=>{const r=Math.hypot(p.x,p.y),t=smooth((r-(SIP.rc-SIP.w))/(1.45*SIP.w));
+    return SIP.h*(.42+.58*t)*(1-.4*smooth((Math.abs(Math.atan2(p.y,p.x))-.12)/.62))};
+  const add=(pts,f)=>rings.push(pts.map(p=>[p.x,f*top(p),-p.y]));
+  add(A(SIP.w+.014),0);add(A(SIP.w+.005),.1);add(A(SIP.w),.25);add(A(SIP.w-.002),.5);
+  const R=.032;for(let i=0;i<=8;i++){const q=i/8*Math.PI/2;add(A(SIP.w-.004-R*(1-Math.cos(q))),.68+.32*Math.sin(q))}
+  const I=A(SIP.w-.004-R);
+  for(let i=1;i<=8;i++){const t=i/8;add(I.map((p,j)=>p.clone().lerp(B[j],t)),1-.1*t*t)}
+  rings.push(B.map(p=>[p.x,.8*top(p),-p.y]),B.map(p=>[p.x,-.05,-p.y]));
+  const N=B.length,pos=rings.flat(2),ix=[];
+  for(let r=0;r<rings.length-1;r++)for(let i=0;i<N;i++){const j=(i+1)%N,a=r*N+i,b=r*N+j,c=a+N,d=b+N;ix.push(a,b,c,b,d,c)}
+  const cut=(rings.length-3)*N*6; // last two bands are the inside of the slot: dark
+  sipGeo.addGroup(0,cut,0);sipGeo.addGroup(cut,ix.length-cut,1);
+  sipGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sipGeo.setIndex(ix);sipGeo.computeVertexNormals();
+}
+const slotMat=new THREE.MeshBasicMaterial({color:0x2a0a14,side:THREE.DoubleSide});
+const slotDark=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(outline({rc:SLOT.rc,w:SLOT.w+.004,a:SLOT.a}))).rotateX(-Math.PI/2),slotMat);
+slotDark.position.y=.02;hotFlap.add(slotDark);
+const sip=new THREE.Mesh(sipGeo,[M.sip,slotMat]);hotFlap.add(sip);
+const tabH=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.16),M.hot);tabH.position.set(Math.cos(1.12)*(FR-.06),.015,Math.sin(1.12)*(FR-.06));tabH.rotation.y=-1.12;hotFlap.add(tabH);
 const grom=new THREE.Mesh(new THREE.TorusGeometry(.104,.02,12,40).rotateX(Math.PI/2),M.silicone);grom.position.set(HOLE_X,.01,0);coldFlap.add(grom);
 const valve=new THREE.Mesh(new THREE.CircleGeometry(.094,32).rotateX(-Math.PI/2),M.silicone);valve.position.set(HOLE_X,-.004,0);coldFlap.add(valve);
 const gasket=new THREE.Mesh(new THREE.TorusGeometry(.985*S,.02,12,128).rotateX(Math.PI/2),M.silicone);scene.add(gasket);
@@ -382,7 +421,8 @@ const TAGS=[
   [straw,[0,.68,0],'Sedotan pop-up','c'],
   [coldFlap,[-.6*S,.02,.5*S],'Tutup COLD','c'],
   [grom,[0,.03,-.09],'Seal silikon',''],
-  [hotFlap,[.5*S,.02,.38*S],'Tutup HOT','h'],
+  [hotFlap,[.13,.02,.44],'Tutup HOT','h'],
+  [sip,[SLOT.rc,SIP.h,0],'Mulut seruput','h'],
   [shell,[0,2.3,-1.62],'Gagang samping',''],
   [shell,[.33,2.2,.64],'2 kompartemen','h'],
   [divider,[0,ITOP-.5,.35],'Sekat berinsulasi','',true],
@@ -399,7 +439,7 @@ const btns=[...document.querySelectorAll('[data-act]')];
 function sync(){btns.forEach(b=>{const a=b.dataset.act;const v=a==='labels'?showLabels:a==='spin'?controls.autoRotate:!!T[a];b.setAttribute('aria-pressed',v)});tagsEl.style.display=showLabels?'':'none'}
 const MSG={
   cold:['Tutup COLD terbuka. Sedotan otomatis turun dulu agar tutup bisa terangkat.','Tutup COLD tertutup.'],
-  hot:['Tutup HOT terbuka. Minuman panas diminum lewat bukaan ini.','Tutup HOT tertutup.'],
+  hot:['Tutup HOT terbuka untuk mengisi atau mencuci. Minumnya lewat mulut seruput, tutup tetap terpasang.','Tutup HOT tertutup.'],
   straw:['Sedotan silikon naik, siap dipakai untuk minuman dingin.','Sedotan ditekan turun; seal silikon menutup salurannya.'],
   explode:['Exploded view: komponen dipisah sementara. Lihat liner, sekat tengah, seal, tutup, dan sedotan.','Komponen kembali terpasang.'],
   xray:['Badan luar dibuat transparan: terlihat dua kompartemen dan sekat tengah. Isi tidak bercampur.','Badan luar kembali penuh.'],
@@ -451,7 +491,7 @@ function frame(){
   gasket.position.y=H-.02+.7*e;
   straw.position.set(STRAW_X,H+.14+1.4*e+1.3*e+(C.straw-1)*.68,0);
   coldPivot.rotation.z=-C.cold*1.5;
-  hotPivot.rotation.z=C.hot*1.5;
+  hotPivot.rotation.z=C.hot*1.2; // stops earlier so the spout clears an open COLD lid
   valve.visible=C.straw<.5;
   const op=1-.82*C.xray;
   bodyMat.opacity=op;bodyMat.depthWrite=op>.97;
