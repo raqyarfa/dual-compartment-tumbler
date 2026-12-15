@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dual Compartment Tumbler – Prototype 3D</title>
+<meta name="claude:search" content="Prototype produk 3D interaktif untuk tumbler dua kompartemen dengan sisi HOT dan COLD terpisah. Pengguna memutar model 360 derajat, zoom, membuka tiap tutup, memunculkan sedotan, melipat handle, melihat bagian dalam dan exploded view, serta mengganti warna badan. Tampilan seperti halaman produk dengan penampil 3D dan panel kontrol.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ecdf,#17120f);--ink:light-dark(#221b16,#f3ebe0);--muted:light-dark(#6b5d52,#b8aa9b);--card:light-dark(#fffaf2,#211a16);--line:light-dark(#e2d4c1,#3a2f28);--stage:light-dark(#efe3d1,#1f1814);--hot:#c8325a;--cold:#2f7cc4;--tan:#c49a6c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px}
+header h1{font-size:clamp(34px,5.4vw,52px);font-weight:900;letter-spacing:-.02em}
+.slogan{font:italic 800 clamp(19px,2.4vw,24px)/1.2 Archivo,sans-serif;color:var(--hot);margin:8px 0 0}
+.lede{max-width:430px;margin:0;color:var(--muted)}
+.lede b.h{color:var(--hot)}.lede b.c{color:var(--cold)}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Dual Compartment Tumbler</h1>
+      <p class="slogan">“Two Drinks, One Tumbler.”</p>
+    </div>
+    <p class="lede">Satu tumbler dengan dua kompartemen terpisah: bawa minuman <b class="h">panas</b> dan <b class="c">dingin</b> sekaligus, tanpa tercampur.</p>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
+#viewer{position:relative;height:min(78vh,720px);min-height:440px;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,light-dark(#fffaf1,#2c231d) 0%,var(--stage) 70%);touch-action:none}
+#c{display:block;width:100%;height:100%;cursor:grab}
+#c:active{cursor:grabbing}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;font:600 12.5px/1.2 Inter,sans-serif;white-space:nowrap;transition:opacity .2s}
+.tag i{width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px light-dark(#fff,#000)}
+.tag span{background:var(--card);color:var(--ink);padding:4px 8px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.tag.c i{background:var(--cold)}.tag.h i{background:var(--hot)}
+.hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--card) 80%,transparent);padding:5px 10px;border-radius:999px}
+.badge{position:absolute;right:14px;top:14px;display:flex;gap:6px}
+.badge b{font:800 13px Archivo,sans-serif;color:#fff;padding:5px 12px;border-radius:999px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:600;text-align:center;padding:20px}
+</style>
+<main class="wrap">
+<section class="stage" aria-label="Penampil 3D">
+  <div id="viewer">
+    <canvas id="c" aria-label="Model 3D Dual Compartment Tumbler, bisa diputar dengan drag dan di-zoom"></canvas>
+    <div id="tags"></div>
+    <div class="badge"><b style="background:var(--cold)">COLD</b><b style="background:var(--hot)">HOT</b></div>
+    <div class="hint">Drag untuk memutar · scroll / pinch untuk zoom</div>
+    <div id="load">Memuat model 3D…</div>
+  </div>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.panel h3{font-size:15px;font-weight:800;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.btn{min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;line-height:1.15;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.c[aria-pressed=true]{background:var(--cold);border-color:var(--cold);color:#fff}
+.btn.h[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#swname{font-size:13px;color:var(--muted);margin:6px 0 0}
+#note{font-size:14px;color:var(--muted);margin:0;padding:10px 12px;border-radius:12px;background:var(--bg);min-height:44px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}#viewer{height:64vh;min-height:380px}}
+</style>
+  <aside class="panel" aria-label="Kontrol">
+    <div>
+      <h3>Sudut pandang</h3>
+      <div class="grid">
+        <button class="btn" data-view="front">Depan</button>
+        <button class="btn" data-view="side">Samping</button>
+        <button class="btn" data-view="back">Belakang</button>
+        <button class="btn" data-view="top">Atas</button>
+        <button class="btn" data-view="bottom">Bawah</button>
+        <button class="btn" data-view="home">Reset view</button>
+      </div>
+    </div>
+    <div>
+      <h3>Mekanisme</h3>
+      <div class="grid two">
+        <button class="btn c" data-act="cold" aria-pressed="false"><span class="dot" style="background:var(--cold)"></span>Buka tutup COLD</button>
+        <button class="btn h" data-act="hot" aria-pressed="false"><span class="dot" style="background:var(--hot)"></span>Buka tutup HOT</button>
+        <button class="btn" data-act="straw" aria-pressed="true" style="grid-column:span 2">Sedotan pop-up</button>
+      </div>
+    </div>
+    <div>
+      <h3>Mode tampilan</h3>
+      <div class="grid two">
+        <button class="btn" data-act="explode" aria-pressed="false">Exploded view</button>
+        <button class="btn" data-act="xray" aria-pressed="false">Lihat bagian dalam</button>
+        <button class="btn" data-act="labels" aria-pressed="true">Label komponen</button>
+        <button class="btn" data-act="spin" aria-pressed="true">Putar otomatis</button>
+      </div>
+    </div>
+    <div>
+      <h3>Warna badan</h3>
+      <div class="sw" id="sw"></div>
+      <p id="swname"></p>
+    </div>
+    <p id="note" aria-live="polite">Sedotan dalam posisi naik, kedua tutup tertutup. Drag model untuk melihat dari segala arah.</p>
+  </aside>
+</section>
+</main>
+
+<style>
+section.info{padding:56px 0 0}
+section.info h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;margin-bottom:20px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:s}
+.steps div,.feat div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.steps h3{font-size:19px;font-weight:800;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.steps h3::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:16px;flex:none}
+.steps p,.feat p{margin:0;color:var(--muted);font-size:15px}
+.feat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.feat h3{font-size:16px;font-weight:800;margin:10px 0 6px}
+.feat svg{width:40px;height:40px}
+@media(max-width:1000px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.steps,.feat{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="info wrap">
+  <h2>How to use</h2>
+  <div class="steps">
+    <div><h3>Pilih minuman</h3><p>Tentukan ingin minuman HOT atau COLD.</p></div>
+    <div><h3>Buka tutup</h3><p>Buka sisi HOT untuk panas atau sisi COLD untuk dingin.</p></div>
+    <div><h3>Nikmati minuman</h3><p>Panas lewat bukaan HOT. Dingin lewat sedotan silikon pop-up.</p></div>
+  </div>
+</section>
+
+<section class="info wrap">
+  <h2>Key features</h2>
+  <div class="feat" id="feat"></div>
+</section>
+
+<style>
+.dark{margin-top:56px;background:#231b16;color:#f3ebe0;padding:44px 0}
+.dark .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;align-items:center}
+.dark h2{font-size:clamp(24px,3vw,34px);font-weight:900;margin-bottom:14px}
+.dark ul{margin:0;padding-left:20px}.dark li{margin:6px 0}
+.dark small{display:block;margin-top:14px;color:#bfae9d;font-size:13px}
+.xs{display:flex;gap:0;border:6px solid #f3ebe0;border-top-width:14px;border-radius:6px 6px 22px 22px;height:170px;background:#f3ebe0}
+.xs div{flex:1;display:grid;place-items:center;font:900 22px Archivo,sans-serif;border-radius:4px 4px 16px 16px}
+.xs .c{background:#9ec8ef;color:#1d4f82}.xs .h{background:#f0a6bb;color:#8e1f40}
+.xs i{width:10px;background:#c49a6c}
+.assume{padding:48px 0 64px}
+.assume ol{margin:0;padding-left:22px;max-width:820px}.assume li{margin:8px 0}
+.assume p{color:var(--muted);font-size:14px;max-width:820px}
+@media(max-width:760px){.dark .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="dark">
+  <div class="wrap">
+    <div class="xs" aria-label="Penampang: kompartemen COLD dan HOT dengan sekat tengah"><div class="c">COLD</div><i></i><div class="h">HOT</div></div>
+    <div>
+      <h2>How does it keep hot &amp; cold separate?</h2>
+      <ul>
+        <li><b>Dinding ganda</b> + lapisan isolasi termal pada tiap kompartemen.</li>
+        <li><b>Sekat tengah berinsulasi</b> mengurangi perpindahan panas.</li>
+        <li><b>Tutup &amp; seal rapat</b> membantu mencegah bocor dan tercampur saat digerakkan.</li>
+      </ul>
+      <small>*Konsep pengembangan produk akhir, belum terbukti pada prototype. Tidak ada klaim durasi menjaga suhu.</small>
+    </div>
+  </div>
+</section>
+
+<section class="assume wrap">
+  <h2 style="font-size:clamp(24px,3vw,32px);font-weight:900;margin-bottom:14px">Asumsi desain</h2>
+  <p>Poster tidak menjelaskan detail berikut, jadi model 3D memakai pendekatan yang paling masuk akal:</p>
+  <ol>
+    <li>Tutup COLD dan HOT masing-masing berupa <b>flip-up</b> dengan engsel di tengah tutup, sejajar sekat. Saat dibuka, tepi luar terangkat dan tutup berdiri tegak di atas sekat.</li>
+    <li>Sedotan melewati lubang di tutup COLD yang dikelilingi <b>seal silikon</b>; saat sedotan ditekan turun, seal menutup saluran. Sedotan turun otomatis sebelum tutup COLD dibuka.</li>
+    <li>Dinding ganda, liner bagian dalam, dan sekat tengah ditampilkan sebagai konsep; bahan dan ketebalan isolasi belum ditentukan.</li>
+    <li>Bentuk badan diubah dari poster: lebih tinggi dan lurus, dengan bagian bawah mengecil. Handle U lipat di poster diganti gagang samping tetap di belakang, sejajar sekat, supaya tidak berpihak ke sisi HOT atau COLD.</li>
+    <li>Proporsi mengikuti poster, bukan ukuran produksi. Pilihan warna badan hanya opsi visual.</li>
+  </ol>
+</section>
+
+<script>
+{
+  const f=[
+    ['Dual Compartment','Dua ruang terpisah untuk minuman panas dan dingin.','<rect x="6" y="6" width="28" height="28" rx="8" fill="currentColor"/><rect x="12" y="12" width="6" height="16" rx="3" fill="#2f7cc4"/><rect x="22" y="12" width="6" height="16" rx="3" fill="#c8325a"/>'],
+    ['Separate Lid Access','Dua penutup dibuka terpisah sesuai pilihan minuman.','<circle cx="20" cy="20" r="14" fill="currentColor"/><path d="M20 10a10 10 0 0 0 0 20z" fill="#2f7cc4"/><path d="M20 10a10 10 0 0 1 0 20z" fill="#c8325a"/>'],
+    ['Pop-up Silicone Straw','Sedotan silikon naik saat dibuka, ditekan kembali untuk menutup.','<circle cx="20" cy="20" r="14" fill="currentColor"/><rect x="18" y="9" width="4" height="22" rx="2" fill="#9a6fe0"/>'],
+    ['Side Handle','Gagang samping yang kokoh di belakang tumbler, mudah digenggam saat dibawa.','<circle cx="20" cy="20" r="14" fill="currentColor"/><rect x="12" y="12" width="9" height="16" rx="2" fill="#fff"/><path d="M21 15h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
+    ['Dual Temperature Insulation','Konsep isolasi tiap kompartemen untuk menjaga suhu*.','<circle cx="20" cy="20" r="14" fill="currentColor"/><rect x="13" y="13" width="14" height="14" rx="3" stroke="#fff" stroke-width="2.5" fill="none"/><rect x="17" y="17" width="6" height="6" rx="1" fill="#fff"/>']
+  ];
+  document.getElementById('feat').innerHTML=f.map(([t,d,s])=>`<div><svg viewBox="0 0 40 40" aria-hidden="true">${s}</svg><h3>${t}</h3><p>${d}</p></div>`).join('');
+  setTimeout(()=>{const l=document.getElementById('load');if(l&&l.style.display!=='none')l.textContent='Model 3D belum termuat. Pastikan perangkat terhubung ke internet (library 3D diambil dari CDN), lalu muat ulang halaman.'},15000);
+}
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const wrapEl=document.getElementById('viewer');
+const canvas=document.getElementById('c');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a7766,.55));
+const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(4,8,5);scene.add(key);
+const rimL=new THREE.DirectionalLight(0xffe2c8,.8);rimL.position.set(-5,4,-4);scene.add(rimL);
+
+const camera=new THREE.PerspectiveCamera(32,1,.1,100);
+const HOME={p:new THREE.Vector3(5.0,4.3,7.4),t:new THREE.Vector3(0,2.0,0)};
+camera.position.copy(HOME.p);
+const controls=new OrbitControls(camera,canvas);
+controls.target.copy(HOME.t);
+controls.enableDamping=true;controls.dampingFactor=.08;
+controls.enablePan=false;controls.minDistance=3.5;controls.maxDistance=28;
+controls.rotateSpeed=.85;controls.autoRotate=!reduce;controls.autoRotateSpeed=1.4;
+
+// ---------- dimensions: tall straight body, narrower base ----------
+const H=3.6,RU=.72,RL=.6,WALL=.06,IY=.08,ITOP=H-.06;
+const S=RU; // lid scale (lid designed at radius 1)
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+function rOut(y){
+  if(y<.08){const t=y/.08;return RL-.06+.06*Math.sin(t*Math.PI/2)}
+  if(y<1.05)return RL;
+  if(y<1.38)return RL+(RU-RL)*smooth((y-1.05)/.33);
+  return RU;
+}
+const rIn=y=>rOut(y)-WALL;
+const prof=(f,y0,y1,n)=>{const a=[];for(let i=0;i<=n;i++){const y=y0+(y1-y0)*i/n;a.push(new THREE.Vector2(f(y),y))}return a};
+const FR=.82*S,GAP=.03,HOLE_X=-.38*S;
+
+// ---------- materials ----------
+const std=(o)=>new THREE.MeshStandardMaterial(o);
+const M={
+  lid:std({color:0x1f1d1e,roughness:.5,metalness:.1,side:THREE.DoubleSide}),
+  cold:std({color:0x2f7cc4,roughness:.42}),
+  hot:std({color:0xc8325a,roughness:.42}),
+  silicone:std({color:0xb8c0c8,roughness:.85}),
+  straw:std({color:0xf2eee7,roughness:.38}),
+  liner:std({color:0xd8dce1,metalness:.85,roughness:.28,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false}),
+  divider:std({color:0xefe8da,roughness:.9,side:THREE.DoubleSide}),
+  coldLiq:std({color:0x5bb1f0,roughness:.12,transparent:true,opacity:.82,side:THREE.DoubleSide}),
+  hotLiq:std({color:0xe2577f,roughness:.12,transparent:true,opacity:.82,side:THREE.DoubleSide}),
+  ice:std({color:0xeef8ff,roughness:.08,transparent:true,opacity:.75}),
+};
+
+// ---------- body texture (COLD / HOT labels like poster) ----------
+const TW=2048,TH=1632;
+const tc=document.createElement('canvas');tc.width=TW;tc.height=TH;
+const g=tc.getContext('2d');
+const bodyTex=new THREE.CanvasTexture(tc);bodyTex.colorSpace=THREE.SRGBColorSpace;bodyTex.anisotropy=8;
+let rnd=7,brushed=false;const rand=()=>((rnd=(rnd*16807)%2147483647)/2147483647);
+function pill(cx,col,txt){const w=230,h=90,y=700;g.fillStyle=col;g.beginPath();g.roundRect(cx-w/2,y-h/2,w,h,h/2);g.fill();g.fillStyle='#fff';g.font='800 46px Archivo, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,cx,y+2);}
+function paintBody(hex){
+  rnd=7;g.fillStyle=hex;g.fillRect(0,0,TW,TH);
+  g.globalAlpha=.05;for(let i=0;i<900;i++){g.fillStyle=rand()<.5?'#000':'#fff';g.fillRect(rand()*TW,rand()*TH,1+rand()*2,8+rand()*30);}g.globalAlpha=1;
+  if(brushed){for(let i=0;i<2600;i++){const y=rand()*TH;g.fillStyle=rand()<.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.12)';g.fillRect(rand()*TW,y,80+rand()*600,1+rand()*1.5);}}
+  g.strokeStyle='rgba(0,0,0,.26)';g.lineWidth=3;g.setLineDash([16,14]);
+  for(const x of [1.5,TW-1.5]){g.beginPath();g.moveTo(x,40);g.lineTo(x,TH-60);g.stroke();}
+  g.setLineDash([]);
+  pill(170,'#c8325a','HOT');pill(TW-170,'#2f7cc4','COLD');
+  bodyTex.needsUpdate=true;
+}
+const bodyMat=std({map:bodyTex,roughness:.6,metalness:.05,side:THREE.DoubleSide,transparent:true});
+const solidMat=std({roughness:.55,transparent:true}); // base, lip, handle in body colour
+
+// ---------- outer shell + side handle ----------
+const shell=new THREE.Group();scene.add(shell);
+const outer=new THREE.Mesh(new THREE.LatheGeometry(prof(rOut,0,H,160),160),bodyMat);shell.add(outer);
+const base=new THREE.Mesh(new THREE.CircleGeometry(RL-.06,64).rotateX(Math.PI/2),solidMat);base.position.y=.001;shell.add(base);
+const lip=new THREE.Mesh(new THREE.TorusGeometry(RU,.02,10,128).rotateX(Math.PI/2),solidMat);lip.position.y=H;shell.add(lip);
+// fixed side handle at the back, on the divider line (z<0)
+const V=(y,z)=>new THREE.Vector3(0,y,z);
+const HT=3.05,HB=1.55,ZI=-.64,ZO=-1.28,CR=.24; // top/bottom arm height, inner/outer z, corner radius
+const hpath=new THREE.CurvePath();
+hpath.add(new THREE.LineCurve3(V(HT,ZI),V(HT,ZO+CR)));
+hpath.add(new THREE.QuadraticBezierCurve3(V(HT,ZO+CR),V(HT,ZO),V(HT-CR,ZO)));
+hpath.add(new THREE.LineCurve3(V(HT-CR,ZO),V(HB+CR,ZO)));
+hpath.add(new THREE.QuadraticBezierCurve3(V(HB+CR,ZO),V(HB,ZO),V(HB,ZO+CR)));
+hpath.add(new THREE.LineCurve3(V(HB,ZO+CR),V(HB,ZI)));
+const sideHandle=new THREE.Mesh(new THREE.TubeGeometry(hpath,240,.105,28,false),solidMat);
+sideHandle.scale.x=1.1;shell.add(sideHandle);
+[HT,HB].forEach(y=>{const pad=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.08,40).rotateX(-Math.PI/2),solidMat);pad.position.set(0,y,-RU+.02);pad.scale.x=1.1;shell.add(pad)});
+
+// ---------- inner: liner, divider, liquids ----------
+const inner=new THREE.Group();scene.add(inner);
+inner.add(new THREE.Mesh(new THREE.LatheGeometry(prof(rIn,IY,ITOP,140),96),M.liner));
+const floor=new THREE.Mesh(new THREE.CircleGeometry(rIn(IY),64).rotateX(-Math.PI/2),M.liner);floor.position.y=IY;inner.add(floor);
+const dshape=new THREE.Shape();
+const dp=prof(y=>rIn(y)-.006,IY,ITOP,60);
+dshape.moveTo(-dp[0].x,dp[0].y);dp.forEach(v=>dshape.lineTo(v.x,v.y));[...dp].reverse().forEach(v=>dshape.lineTo(-v.x,v.y));
+const dgeo=new THREE.ExtrudeGeometry(dshape,{depth:.06,bevelEnabled:false});dgeo.translate(0,0,-.03);dgeo.rotateY(Math.PI/2);
+const divider=new THREE.Mesh(dgeo,M.divider);inner.add(divider);
+const fillTop=IY+(ITOP-IY)*.8;
+function liquid(phi,mat,x){
+  const pts=[new THREE.Vector2(0,IY+.005),...prof(y=>rIn(y)-.014,IY+.005,fillTop,60),new THREE.Vector2(0,fillTop)];
+  const m=new THREE.Mesh(new THREE.LatheGeometry(pts,48,phi,Math.PI),mat);m.position.x=x;inner.add(m);return m;
+}
+liquid(0,M.hotLiq,.032);liquid(Math.PI,M.coldLiq,-.032);
+[[-.42,.2,.9],[-.36,-.22,.3],[-.18,.34,1.7],[-.2,-.38,2.4]].forEach(([x,z,r])=>{const c=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.13),M.ice);c.position.set(x,fillTop-.06,z);c.rotation.set(r*.3,r,r*.2);inner.add(c)});
+
+// ---------- lid (poster lid, scaled to the slimmer body) ----------
+const lid=new THREE.Group();scene.add(lid);
+const lprof=[[.80,.05],[.81,.10],[.86,.14],[1.07,.14],[1.095,.11],[1.095,.03],[1.07,0],[1.0,0],[.99,-.18],[.95,-.2]].map(([r,y])=>new THREE.Vector2(r*S,y));
+lid.add(new THREE.Mesh(new THREE.LatheGeometry(lprof,128),M.lid));
+const bar=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,1.66*S),M.lid);bar.position.y=.11;lid.add(bar);
+const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,1.2*S,20).rotateX(Math.PI/2),M.lid);hinge.position.y=.145;lid.add(hinge);
+function flapGeo(side){
+  const s=new THREE.Shape();
+  if(side<0){s.moveTo(0,FR);s.absarc(0,0,FR,Math.PI/2,Math.PI*1.5,false);s.lineTo(0,FR);
+    const hole=new THREE.Path();hole.absarc(HOLE_X,0,.1,0,Math.PI*2,true);s.holes.push(hole);}
+  else{s.moveTo(0,-FR);s.absarc(0,0,FR,-Math.PI/2,Math.PI/2,false);s.lineTo(0,-FR);}
+  const geo=new THREE.ExtrudeGeometry(s,{depth:.045,bevelEnabled:true,bevelThickness:.007,bevelSize:.007,bevelSegments:2,curveSegments:48});
+  geo.rotateX(-Math.PI/2);geo.translate(0,-.045,0);return geo;
+}
+const coldPivot=new THREE.Group();coldPivot.position.set(-GAP,.14,0);lid.add(coldPivot);
+const coldFlap=new THREE.Mesh(flapGeo(-1),M.cold);coldFlap.position.x=0;coldPivot.add(coldFlap);
+const hotPivot=new THREE.Group();hotPivot.position.set(GAP,.14,0);lid.add(hotPivot);
+const hotFlap=new THREE.Mesh(flapGeo(1),M.hot);hotFlap.position.x=0;hotPivot.add(hotFlap);
+const tabC=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.24),M.cold);tabC.rotation.y=0;tabC.position.set(-FR+.06,.015,0);coldFlap.add(tabC);
+const tabH=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.24),M.hot);tabH.position.set(FR-.06,.015,0);hotFlap.add(tabH);
+const grom=new THREE.Mesh(new THREE.TorusGeometry(.104,.02,12,40).rotateX(Math.PI/2),M.silicone);grom.position.set(HOLE_X,.01,0);coldFlap.add(grom);
+const valve=new THREE.Mesh(new THREE.CircleGeometry(.094,32).rotateX(-Math.PI/2),M.silicone);valve.position.set(HOLE_X,-.004,0);coldFlap.add(valve);
+const gasket=new THREE.Mesh(new THREE.TorusGeometry(.985*S,.02,12,128).rotateX(Math.PI/2),M.silicone);scene.add(gasket);
+
+// ---------- straw ----------
+const straw=new THREE.Group();scene.add(straw);
+const STRAW_X=HOLE_X-GAP;
+const TL=H-.3;
+// clear, round, smooth straw (hollow tube, like a reusable glass/Tritan straw)
+const SL=TL+.32, SY=(.62+.3-TL)/2, RO=.066, RI=.052;
+const glassOut=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.04,metalness:0,transparent:true,opacity:.32,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.6,depthWrite:false});
+const glassIn=new THREE.MeshPhysicalMaterial({color:0xe8f3ff,roughness:.06,transparent:true,opacity:.22,side:THREE.BackSide,envMapIntensity:1.2,depthWrite:false});
+const sOut=new THREE.Mesh(new THREE.CylinderGeometry(RO,RO,SL,40,1,true),glassOut);sOut.position.y=SY;sOut.renderOrder=3;straw.add(sOut);
+const sIn=new THREE.Mesh(new THREE.CylinderGeometry(RI,RI,SL,40,1,true),glassIn);sIn.position.y=SY;sIn.renderOrder=2;straw.add(sIn);
+const rim=new THREE.Mesh(new THREE.TorusGeometry((RO+RI)/2,(RO-RI)/2,12,48).rotateX(Math.PI/2),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.55,clearcoat:1,depthWrite:false}));
+rim.position.y=.62;rim.renderOrder=4;straw.add(rim);
+
+// ---------- contact shadow ----------
+const sc=document.createElement('canvas');sc.width=sc.height=256;const sg=sc.getContext('2d');
+const grd=sg.createRadialGradient(128,128,10,128,128,128);grd.addColorStop(0,'rgba(40,25,15,.42)');grd.addColorStop(1,'rgba(40,25,15,0)');sg.fillStyle=grd;sg.fillRect(0,0,256,256);
+const shadowMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false});
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2).rotateX(-Math.PI/2),shadowMat);shadow.position.set(0,-.002,-.3);scene.add(shadow);
+
+// ---------- colours ----------
+const SW=[['Stainless steel','#dfe2e6',1],['Tan (poster)','#c49a6c'],['Cream','#eee2cc'],['Charcoal','#3b3a3d'],['Navy','#26395c'],['Terracotta','#bf6a4c']];
+const swEl=document.getElementById('sw'),swName=document.getElementById('swname');
+swEl.innerHTML=SW.map(([n,c],i)=>`<button style="background:${c}" data-i="${i}" aria-label="Warna ${n}" aria-pressed="${i===0}"></button>`).join('');
+function setColor(i){const [n,c,metal]=SW[i];brushed=!!metal;paintBody(c);solidMat.color.set(c).offsetHSL(0,0,metal?-.02:-.05);
+  bodyMat.metalness=metal?.45:.05;bodyMat.roughness=metal?.32:.6;bodyMat.envMapIntensity=metal?1.4:1;solidMat.metalness=metal?.8:.05;solidMat.roughness=metal?.28:.55;swName.textContent='Warna: '+n;
+  swEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==i));}
+let colorIdx=0;setColor(0);document.fonts&&document.fonts.ready.then(()=>setColor(colorIdx));
+swEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b){colorIdx=+b.dataset.i;setColor(colorIdx)}});
+
+// ---------- labels ----------
+const tagsEl=document.getElementById('tags');
+const TAGS=[
+  [straw,[0,.68,0],'Sedotan pop-up','c'],
+  [coldFlap,[-.6*S,.02,.5*S],'Tutup COLD','c'],
+  [grom,[0,.03,-.09],'Seal silikon',''],
+  [hotFlap,[.5*S,.02,.38*S],'Tutup HOT','h'],
+  [shell,[0,2.3,-1.62],'Gagang samping',''],
+  [shell,[.33,2.2,.64],'2 kompartemen','h'],
+  [divider,[0,ITOP-.5,.35],'Sekat berinsulasi','',true],
+  [gasket,[.5,0,.5],'Seal tutup','',true],
+].map(([o,p,t,c,inside])=>{const el=document.createElement('div');el.className='tag '+c;el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=t;tagsEl.appendChild(el);return{o,p:new THREE.Vector3(...p),el,inside}});
+const tmp=new THREE.Vector3();
+
+// ---------- state ----------
+const T={cold:0,hot:0,straw:1,explode:0,xray:0};
+const C={...T};
+let showLabels=innerWidth>640;
+const note=document.getElementById('note');
+const btns=[...document.querySelectorAll('[data-act]')];
+function sync(){btns.forEach(b=>{const a=b.dataset.act;const v=a==='labels'?showLabels:a==='spin'?controls.autoRotate:!!T[a];b.setAttribute('aria-pressed',v)});tagsEl.style.display=showLabels?'':'none'}
+const MSG={
+  cold:['Tutup COLD terbuka. Sedotan otomatis turun dulu agar tutup bisa terangkat.','Tutup COLD tertutup.'],
+  hot:['Tutup HOT terbuka. Minuman panas diminum lewat bukaan ini.','Tutup HOT tertutup.'],
+  straw:['Sedotan silikon naik, siap dipakai untuk minuman dingin.','Sedotan ditekan turun; seal silikon menutup salurannya.'],
+  explode:['Exploded view: komponen dipisah sementara. Lihat liner, sekat tengah, seal, tutup, dan sedotan.','Komponen kembali terpasang.'],
+  xray:['Badan luar dibuat transparan: terlihat dua kompartemen dan sekat tengah. Isi tidak bercampur.','Badan luar kembali penuh.'],
+};
+const EXP_T=new THREE.Vector3(0,1.3,0);
+document.querySelector('.panel').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='labels'){showLabels=!showLabels;sync();return}
+  if(a==='spin'){controls.autoRotate=!controls.autoRotate;sync();return}
+  T[a]=T[a]?0:1;
+  if(a==='cold'&&T.cold)T.straw=0;
+  if(a==='straw'&&T.straw)T.cold=0;
+  if(a==='explode')flyTo(T.explode?camera.position.clone().sub(controls.target).normalize().multiplyScalar(22).add(EXP_T):HOME.p,T.explode?EXP_T:HOME.t);
+  note.textContent=MSG[a][T[a]?0:1];sync();
+});
+sync();
+
+// ---------- camera views ----------
+let fly=null;
+function flyTo(p,t){fly={p:p.clone(),t:t.clone()}}
+const VIEWS={
+  front:[[0,2.5,9.6],[0,2.0,0]],back:[[0,2.5,-9.6],[0,2.0,0]],side:[[9.6,2.5,0],[0,2.0,0]],
+  top:[[0,12,.02],[0,2,0]],bottom:[[0,-8,.02],[0,1.7,0]],home:[HOME.p.toArray(),HOME.t.toArray()]
+};
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.view;const [p,t]=VIEWS[v];let P=new THREE.Vector3(...p),Tg=new THREE.Vector3(...t);
+  if(T.explode&&v!=='home'){P.sub(Tg).multiplyScalar(1.8);Tg.copy(EXP_T);P.add(Tg)}
+  if(v==='home'){T.explode=0;sync()}
+  flyTo(P,Tg);
+}));
+controls.addEventListener('start',()=>{fly=null;if(controls.autoRotate){controls.autoRotate=false;sync()}});
+
+// ---------- resize ----------
+function resize(){const w=wrapEl.clientWidth,h=wrapEl.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(wrapEl);resize();
+
+// ---------- loop ----------
+const clock=new THREE.Clock();let first=true;
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);
+  const k=reduce?1:1-Math.exp(-dt*7);
+  const effCold=T.cold&&C.straw<.04?1:0;
+  const effStraw=T.straw&&C.cold<.03?1:0;
+  C.cold+=(effCold-C.cold)*k;C.straw+=(effStraw-C.straw)*k;
+  for(const a of ['hot','explode','xray'])C[a]+=(T[a]-C[a])*k;
+  const e=C.explode;
+  shell.position.y=-4.1*e;
+  lid.position.y=H+1.4*e;
+  gasket.position.y=H-.02+.7*e;
+  straw.position.set(STRAW_X,H+.14+1.4*e+1.3*e+(C.straw-1)*.68,0);
+  coldPivot.rotation.z=-C.cold*1.5;
+  hotPivot.rotation.z=C.hot*1.5;
+  valve.visible=C.straw<.5;
+  const op=1-.82*C.xray;
+  bodyMat.opacity=op;bodyMat.depthWrite=op>.97;
+  base.material.opacity=1;
+  shadowMat.opacity=1-e;
+  if(fly){camera.position.lerp(fly.p,k*.9);controls.target.lerp(fly.t,k*.9);if(camera.position.distanceTo(fly.p)<.01)fly=null}
+  controls.update();
+  renderer.render(scene,camera);
+  if(showLabels){
+    const w=wrapEl.clientWidth,h=wrapEl.clientHeight;
+    for(const t of TAGS){
+      t.o.updateWorldMatrix(true,false);tmp.copy(t.p);t.o.localToWorld(tmp);tmp.project(camera);
+      const vis=tmp.z<1&&(!t.inside||C.xray>.5||e>.5);
+      t.el.style.opacity=vis?1:0;
+      t.el.style.transform=`translate(${(tmp.x*.5+.5)*w-4.5}px,${(-tmp.y*.5+.5)*h-9}px)`;
+    }
+  }
+  if(first){first=false;document.getElementById('load').style.display='none'}
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
